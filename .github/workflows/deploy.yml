@@ -50,8 +50,11 @@ jobs:
         run: |
           aws elasticbeanstalk update-environment --environment-name "$ENV_NAME" --version-label "$VERSION"
           aws elasticbeanstalk wait environment-updated --environment-names "$ENV_NAME"
-      - name: Check the live site
+      - name: Check the new version is really running
         run: |
+          RUNNING=$(aws elasticbeanstalk describe-environments --environment-names "$ENV_NAME" --query "Environments[0].VersionLabel" --output text)
+          echo "Running: $RUNNING   Expected: $VERSION"
+          test "$RUNNING" = "$VERSION"     # fail the pipeline if Beanstalk rolled back
           URL=$(aws elasticbeanstalk describe-environments --environment-names "$ENV_NAME" --query "Environments[0].CNAME" --output text)
           echo "Live at http://$URL"
           curl -sf "http://$URL/api/grade?score=90"
