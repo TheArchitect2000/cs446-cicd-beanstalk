@@ -10,7 +10,7 @@ permissions:
 env:
   APP: cs446-grade-app          # Elastic Beanstalk application
   ENV_NAME: cs446-grade-env     # Elastic Beanstalk environment (the EC2 server)
-  VERSION: v-${{ github.run_number }}-${{ github.sha }}
+  VERSION: v${{ github.run_number }}.${{ github.run_attempt }}-${{ github.sha }}
 
 jobs:
   test:
