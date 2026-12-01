@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CS446 Grade App</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 520px; margin: 60px auto; padding: 0 16px; color: #14233C; }
+    h1 { font-size: 30px; }
+    input, button { font-size: 20px; padding: 8px; }
+    #result { font-size: 40px; font-weight: bold; margin-top: 20px; color: #1F5FBF; }
+    .version { margin-top: 40px; padding: 10px; background: #E8F5EC; color: #177A3C; font-weight: bold; }
+    .server { color: #5B6676; font-size: 14px; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <h1>CS446 Grade App</h1>
+  <p>Type a score from 0 to 100. The server on EC2 answers.</p>
+  <input id="score" type="number" min="0" max="100" value="85">
+  <button id="go">Get grade</button>
+  <div id="result"></div>
+  <div class="version">{{VERSION}}</div>
+  <div class="server">Served by EC2 instance {{SERVER}}</div>
+  <script>
+    async function show() {
+      const r = await fetch("/api/grade?score=" + document.getElementById("score").value);
+      document.getElementById("result").textContent = (await r.json()).grade;
+    }
+    document.getElementById("go").addEventListener("click", show);
+    show();
+  </script>
+</body>
+</html>

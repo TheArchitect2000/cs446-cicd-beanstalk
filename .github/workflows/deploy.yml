@@ -1,0 +1,57 @@
+name: CI/CD to Elastic Beanstalk
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  APP: cs446-grade-app          # Elastic Beanstalk application
+  ENV_NAME: cs446-grade-env     # Elastic Beanstalk environment (the EC2 server)
+  VERSION: v-${{ github.run_number }}-${{ github.sha }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Run tests
+        run: npm test
+      - name: Security scan (dependencies)
+        run: npm audit --audit-level=high
+
+  deploy:
+    needs: test                 # runs only if every test passed
+    runs-on: ubuntu-latest
+    concurrency: production     # one deploy at a time
+    permissions:
+      id-token: write           # lets GitHub issue an OIDC token for AWS
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the app bundle
+        run: zip -r app.zip package.json package-lock.json server.js grade.js public
+      - name: Log in to AWS (OIDC, no access keys)
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+      - name: Upload the bundle and register a new version
+        run: |
+          aws s3 cp app.zip "s3://${{ secrets.EB_BUCKET }}/$APP/$VERSION.zip"
+          aws elasticbeanstalk create-application-version --application-name "$APP" \
+            --version-label "$VERSION" --source-bundle "S3Bucket=${{ secrets.EB_BUCKET }},S3Key=$APP/$VERSION.zip"
+      - name: Deploy the new version to EC2
+        run: |
+          aws elasticbeanstalk update-environment --environment-name "$ENV_NAME" --version-label "$VERSION"
+          aws elasticbeanstalk wait environment-updated --environment-names "$ENV_NAME"
+      - name: Check the live site
+        run: |
+          URL=$(aws elasticbeanstalk describe-environments --environment-names "$ENV_NAME" --query "Environments[0].CNAME" --output text)
+          echo "Live at http://$URL"
+          curl -sf "http://$URL/api/grade?score=90"
