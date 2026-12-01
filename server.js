@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import { letterGrade } from "./grade.js";
 
-const VERSION = "Version 1";
+const VERSION = "Version 2: now with A+";
 const PORT = process.env.PORT || 8080;   // Beanstalk's nginx forwards port 80 to 8080
 const page = fs.readFileSync(new URL("./public/index.html", import.meta.url), "utf8");
 

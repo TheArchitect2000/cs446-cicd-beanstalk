@@ -2,9 +2,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { letterGrade } from "../grade.js";
 
-test("90 and above is an A", () => {
+test("97 and above is an A+", () => {
+  assert.equal(letterGrade(97), "A+");
+  assert.equal(letterGrade(100), "A+");
+});
+test("90 to 96 is an A", () => {
   assert.equal(letterGrade(90), "A");
-  assert.equal(letterGrade(100), "A");
+  assert.equal(letterGrade(96), "A");
 });
 test("80 to 89 is a B", () => {
   assert.equal(letterGrade(80), "B");
